@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -10,6 +11,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 echo 'Stage 1: Checking out source code...'
@@ -19,9 +21,9 @@ pipeline {
 
         stage('Test') {
             steps {
-                echo 'Stage 2: Setting up test environment and executing test suite...'
+                echo 'Stage 2: Running Python test cases...'
                 sh '''
-                    python3 -m venv venv || virtualenv venv
+                    python3 -m venv venv
                     . venv/bin/activate
                     pip install --upgrade pip
                     pip install -r requirements.txt
@@ -34,32 +36,36 @@ pipeline {
             steps {
                 echo "Stage 3: Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}..."
                 sh """
-                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest .
+                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} \
+                                 -t ${IMAGE_NAME}:latest .
                 """
             }
         }
 
         stage('Deployment') {
             steps {
-                echo 'Stage 4: Deploying container with SQLite data persistence and health check...'
+                echo 'Stage 4: Deploying application...'
                 sh """
-                    # Stop and remove existing container if running
-                    docker stop ${APP_NAME} || true
-                    docker rm ${APP_NAME} || true
+                    # Remove old containers occupying port 5000
+                    docker rm -f taskflow-app || true
+                    docker rm -f ${APP_NAME} || true
 
-                    # Run new container with persistent volume for SQLite database
-                    docker run -d \\
-                        --name ${APP_NAME} \\
-                        --restart unless-stopped \\
-                        -p ${HOST_PORT}:${CONTAINER_PORT} \\
-                        -v task_data:/app/data \\
+                    # Deploy latest Docker image
+                    docker run -d \
+                        --name ${APP_NAME} \
+                        --restart unless-stopped \
+                        -p ${HOST_PORT}:${CONTAINER_PORT} \
+                        -v task_data:/app/data \
                         ${IMAGE_NAME}:latest
 
-                    # Verify application health
-                    echo 'Verifying application health...'
+                    # Wait for application startup
                     sleep 5
-                    curl --fail http://localhost:${HOST_PORT}/health || exit 1
-                    echo 'Deployment successful! Application is healthy.'
+
+                    # Health check
+                    echo 'Checking application health...'
+                    curl --fail http://localhost:${HOST_PORT}/health
+
+                    echo 'Deployment successful!'
                 """
             }
         }
@@ -69,11 +75,13 @@ pipeline {
         always {
             echo 'Pipeline execution finished.'
         }
+
         success {
             echo 'CI/CD pipeline passed successfully!'
         }
+
         failure {
-            echo 'CI/CD pipeline failed. Inspect logs above for details.'
+            echo 'CI/CD pipeline failed. Check Console Output.'
         }
     }
 }
