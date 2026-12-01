@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    triggers {
+        githubPush()
+    }
+
     environment {
         APP_NAME        = 'technova-task-manager'
         IMAGE_NAME      = 'technova-task-manager'
