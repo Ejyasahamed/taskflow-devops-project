@@ -1,46 +1,36 @@
+
 variable "aws_region" {
   description = "AWS deployment region"
   type        = string
   default     = "ap-south-1"
 }
 
-variable "aws_access_key" {
-  description = "AWS Access Key ID (leave empty to use environment variable or ~/.aws/credentials)"
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-
-variable "aws_secret_key" {
-  description = "AWS Secret Access Key (leave empty to use environment variable or ~/.aws/credentials)"
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-
 variable "instance_type" {
-  description = "EC2 instance size"
+  description = "EC2 instance size for Jenkins and TaskFlow"
   type        = string
-  default     = "t3.micro"
+  default     = "t3.small"
 }
 
-variable "ami_id" {
-  description = "Ubuntu AMI ID for ap-south-1 (Mumbai)"
+variable "admin_cidr" {
+  description = "Your public IP address in CIDR format, for example 203.0.113.10/32"
   type        = string
-  # Ubuntu 22.04 LTS AMI in ap-south-1
-  default = "ami-0d54604676873b4ec"
+
+  validation {
+    condition     = can(cidrhost(var.admin_cidr, 0)) && endswith(var.admin_cidr, "/32")
+    error_message = "Provide your public IP address with /32, for example 203.0.113.10/32."
+  }
 }
 
 variable "key_name" {
-  description = "Name of the SSH key pair"
+  description = "AWS SSH key pair name"
   type        = string
-  default     = "mywebserver-01.pem"
+  default     = "taskflow-key"
 }
 
 variable "project_name" {
   description = "Name tag for infrastructure resources"
   type        = string
-  default     = "TechNova-TaskManager"
+  default     = "TaskFlow"
 }
 
 variable "environment" {

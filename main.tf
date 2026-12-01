@@ -1,41 +1,44 @@
-# Terraform Configuration for TechNova Task Management App on AWS EC2
 
 terraform {
   required_version = ">= 1.0"
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.0"
-    }
-    tls = {
-      source  = "hashicorp/tls"
-      version = "~> 4.0"
-    }
-    local = {
-      source  = "hashicorp/local"
-      version = "~> 2.4"
     }
   }
 }
 
 provider "aws" {
   region = var.aws_region
-  # Credentials automatically read from AWS_ACCESS_KEY_ID & AWS_SECRET_ACCESS_KEY environment variables
-  # or ~/.aws/credentials. Can also be set in terraform.tfvars.
-  access_key = var.aws_access_key != "" ? var.aws_access_key : null
-  secret_key = var.aws_secret_key != "" ? var.aws_secret_key : null
 }
 
-# Generate RSA 4096 private key for SSH access
-resource "tls_private_key" "rsa_4096" {
-  algorithm = "RSA"
-  rsa_bits  = 4096
+# Find latest official Ubuntu 24.04 AMI
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"]
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
 }
 
-# Register public key in AWS
+# Register existing SSH public key
 resource "aws_key_pair" "key_pair" {
   key_name   = var.key_name
-  public_key = tls_private_key.rsa_4096.public_key_openssh
+  public_key = file("${path.module}/taskflow-key.pub")
 
   tags = {
     Name        = "${var.project_name}-keypair"
@@ -43,57 +46,41 @@ resource "aws_key_pair" "key_pair" {
   }
 }
 
-# Save private key locally for SSH convenience
-resource "local_file" "private_key" {
-  content         = tls_private_key.rsa_4096.private_key_pem
-  filename        = "${path.module}/${var.key_name}"
-  file_permission = "0400"
-}
-
-# Security Group for EC2
+# EC2 Security Group
 resource "aws_security_group" "sg_ec2" {
   name        = "${var.project_name}-sg"
-  description = "Security group for TechNova Task Manager EC2 instance"
+  description = "Secure access for TaskFlow EC2"
 
-  # SSH Access
+  # SSH access from administrator IP
   ingress {
-    description = "SSH access"
+    description = "SSH from administrator IP"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
-  # Flask Web App Port
+  # TaskFlow website access from administrator IP
   ingress {
-    description = "Flask Task Manager Application"
+    description = "TaskFlow website access"
     from_port   = 5000
     to_port     = 5000
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
-  # Standard HTTP
+  # Jenkins UI & GitHub webhook access
   ingress {
-    description = "HTTP Web Traffic"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  # Jenkins Server (preserved from existing setup)
-  ingress {
-    description = "Jenkins CI Server"
+    description = "Jenkins UI and GitHub webhook access"
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  # Outbound internet access
+  # Allow outbound traffic
   egress {
-    description = "Allow all outbound traffic"
+    description = "Allow outbound traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -106,13 +93,21 @@ resource "aws_security_group" "sg_ec2" {
   }
 }
 
-# AWS EC2 Instance
+# EC2 Instance
 resource "aws_instance" "public_instance" {
-  ami                    = var.ami_id
-  instance_type          = var.instance_type
-  key_name               = aws_key_pair.key_pair.key_name
-  vpc_security_group_ids = [aws_security_group.sg_ec2.id]
-  user_data              = file("${path.module}/user_data.sh")
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = var.instance_type
+  key_name                    = aws_key_pair.key_pair.key_name
+  vpc_security_group_ids      = [aws_security_group.sg_ec2.id]
+  associate_public_ip_address = true
+
+  user_data = file("${path.module}/user_data.sh")
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
 
   root_block_device {
     volume_size           = 20

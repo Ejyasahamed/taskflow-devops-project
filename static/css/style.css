@@ -1,30 +1,42 @@
-/* Custom Styles for TechNova TaskFlow */
+/* Custom Modern Styles for TechNova TaskFlow */
 
 :root {
-    --primary-color: #0d6efd;
-    --card-radius: 0.75rem;
+    --primary-color: #1b49ad;
+    --bg-canvas: #f4f6fb;
 }
 
 body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: #2b3035;
-    background-color: #f8f9fa;
+    font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+    background-color: var(--bg-canvas);
 }
 
-/* Navbar branding */
+/* Navbar & Hero Gradient */
+.navbar-modern {
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-gradient {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+}
+
 .brand-icon {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
 }
 
 /* Stat Cards */
 .stat-card {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    background: #ffffff;
 }
 
 .stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+    transform: translateY(-4px);
+    box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
 }
 
 .stat-icon {
@@ -40,32 +52,42 @@ body {
     transition: background-color 0.15s ease;
 }
 
+.task-row:hover {
+    background-color: rgba(37, 99, 235, 0.03);
+}
+
+.task-completed {
+    background-color: rgba(25, 135, 84, 0.05);
+}
+
 .task-desc {
-    max-width: 400px;
+    max-width: 420px;
     white-space: pre-line;
     word-break: break-word;
 }
 
 .smaller {
     font-size: 0.75rem;
+    letter-spacing: 0.03em;
 }
 
 /* Badges */
 .badge {
     font-weight: 500;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
 }
 
 /* Status Dropdown styling */
 .status-dropdown {
-    min-width: 125px;
-    font-size: 0.85rem;
+    min-width: 130px;
+    font-size: 0.82rem;
     cursor: pointer;
+    padding-left: 0.75rem;
 }
 
 /* Responsive tweaks */
 @media (max-width: 768px) {
     .task-desc {
-        max-width: 250px;
+        max-width: 240px;
     }
 }

@@ -1,23 +1,30 @@
-# Output public IP of the EC2 instance (preserved from original config)
+
+# EC2 public IP
 output "ec2_public_ip" {
-  description = "Public IP address of the deployed EC2 instance"
+  description = "Public IP address of TaskFlow EC2 instance"
   value       = aws_instance.public_instance.public_ip
 }
 
-# Direct application access URL
+# TaskFlow application URL
 output "task_manager_url" {
-  description = "Direct Web URL to access the Task Management Website"
+  description = "TaskFlow application URL"
   value       = "http://${aws_instance.public_instance.public_ip}:5000"
 }
 
-# Jenkins CI URL
+# Jenkins private local access URL
 output "jenkins_url" {
-  description = "URL to access Jenkins CI dashboard"
-  value       = "http://${aws_instance.public_instance.public_ip}:8080"
+  description = "Open Jenkins after establishing SSH tunnel"
+  value       = "http://localhost:8080"
 }
 
-# Convenient SSH connect command
+# SSH connection command
 output "ssh_command" {
-  description = "Command to connect to the EC2 instance via SSH"
-  value       = "ssh -i ${var.key_name} ubuntu@${aws_instance.public_instance.public_ip}"
+  description = "SSH connection to EC2"
+  value       = "ssh -i .\\${var.key_name} ubuntu@${aws_instance.public_instance.public_ip}"
+}
+
+# Jenkins SSH tunnel command
+output "jenkins_tunnel_command" {
+  description = "Run this command to access Jenkins securely"
+  value       = "ssh -i .\\${var.key_name} -L 8080:localhost:8080 ubuntu@${aws_instance.public_instance.public_ip}"
 }
