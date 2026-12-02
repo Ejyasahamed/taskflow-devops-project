@@ -30,13 +30,15 @@ body {
 
 /* Stat Cards */
 .stat-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .stat-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
+    border-color: rgba(37, 99, 235, 0.25);
 }
 
 .stat-icon {
@@ -53,7 +55,7 @@ body {
 }
 
 .task-row:hover {
-    background-color: rgba(37, 99, 235, 0.03);
+    background-color: rgba(37, 99, 235, 0.05);
 }
 
 .task-completed {
@@ -83,6 +85,21 @@ body {
     font-size: 0.82rem;
     cursor: pointer;
     padding-left: 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.status-dropdown:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(27, 73, 173, 0.18);
+}
+
+/* Smooth button & card polish */
+.btn {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
 }
 
 /* Responsive tweaks */
